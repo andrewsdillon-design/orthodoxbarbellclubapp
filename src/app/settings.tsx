@@ -8,6 +8,7 @@ import type { Units } from '../api/types';
 import { Banner, Button, Card, Field, Loading, Row, Screen, Segmented, T, Tag } from '../components/ui';
 import { API_MODE, LINKS } from '../config';
 import { fmtDate } from '../lib/dates';
+import { shareTraining } from '../lib/shareTraining';
 import { fmtWeight } from '../lib/units';
 import { useAuth } from '../state/auth';
 import { keys, useMaxes, useMe } from '../state/queries';
@@ -35,6 +36,8 @@ export default function Settings() {
   const [deleting, setDeleting] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState('');
 
   const units = useMutation({
     mutationFn: (u: Units) => api.updateMe({ units: u }),
@@ -67,6 +70,46 @@ export default function Settings() {
         <Card title="Admin">
           <T size={14} muted style={{ marginBottom: 8 }}>Club applications, lifts waiting, and every club you oversee.</T>
           <Button title="Open admin" onPress={() => router.push('/admin')} />
+        </Card>
+      ) : null}
+
+      <Card title="Share my training">
+        <T size={14} muted style={{ marginBottom: 8 }}>
+          Makes a spreadsheet of your workouts, maxes, body weight and leaderboard lifts, then opens your phone's share
+          menu. You pick who gets it (your coach, or the app's developer if something looks wrong). Nothing is sent
+          until you send it.
+        </T>
+        <Button
+          title="Share my training"
+          busy={sharing}
+          onPress={async () => {
+            setShareError('');
+            setSharing(true);
+            try {
+              await shareTraining(true);
+            } catch (e) {
+              setShareError(errorMessage(e));
+            } finally {
+              setSharing(false);
+            }
+          }}
+        />
+        {shareError ? <T style={{ color: c.danger, marginTop: 8 }}>{shareError}</T> : null}
+      </Card>
+
+      {user ? (
+        <Card title="Security">
+          <Row style={{ marginBottom: 8 }}>
+            <T style={{ flex: 1 }}>Two-step login</T>
+            <Tag label={user.two_step ? 'on' : 'off'} color={user.two_step ? c.success : c.gold} />
+          </Row>
+          <T size={14} muted style={{ marginBottom: 8 }}>
+            {user.two_step
+              ? 'You enter a code from your authenticator app when you sign in.'
+              : 'Add a code from an authenticator app to your sign-in. Set it up on the website.'}
+            {user.is_staff ? ' Admins must keep it on.' : ''}
+          </T>
+          <Button title="Open the Security page" kind="secondary" small style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL(LINKS.security)} />
         </Card>
       ) : null}
 

@@ -59,6 +59,9 @@ function AppStack() {
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="login" options={{ headerShown: false }} />
         </Stack.Protected>
+        <Stack.Protected guard={status === 'needsTwoStepSetup'}>
+          <Stack.Screen name="two-step-required" options={{ headerShown: false }} />
+        </Stack.Protected>
       </Stack>
     </NavThemeProvider>
   );

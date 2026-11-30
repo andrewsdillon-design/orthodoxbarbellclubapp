@@ -23,6 +23,8 @@ export interface User {
   role: string;
   /** Site or regional admin: show the Admin screen. */
   is_staff?: boolean;
+  /** Two-step login is on (set up on the website's Security page). */
+  two_step?: boolean;
   bodyweight_kg: number | null;
   clubs: ClubRef[];
 }
@@ -31,6 +33,19 @@ export interface LoginResult {
   token: string;
   user: User;
 }
+
+/** The password was right and the account has two-step login on: ask for a code next. */
+export interface TwoStepChallenge {
+  mfa_required: true;
+  /** Send back with the code to /auth/login/two-step. Good for 10 minutes. */
+  mfa_token: string;
+  /** "totp" (authenticator app) and/or "recovery_code". */
+  methods: string[];
+}
+
+export type LoginResponse = LoginResult | TwoStepChallenge;
+
+export const needsTwoStep = (r: LoginResponse): r is TwoStepChallenge => 'mfa_required' in r && r.mfa_required === true;
 
 export interface Ok {
   ok: true;

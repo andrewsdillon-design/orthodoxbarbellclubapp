@@ -17,6 +17,7 @@ import type {
   Leaderboard,
   LeaderLift,
   LogBody,
+  LoginResponse,
   LoginResult,
   LogResult,
   ManageView,
@@ -65,6 +66,16 @@ export class ApiError extends Error {
 
   get unauthorized(): boolean {
     return this.status === 401;
+  }
+
+  /** An admin account without two-step login: the server refuses it until it's turned on on the website. */
+  get needsTwoStepSetup(): boolean {
+    return this.status === 403 && /two-step/i.test(this.message);
+  }
+
+  /** Too many attempts, or the account is locked for a while. */
+  get rateLimited(): boolean {
+    return this.status === 429;
   }
 }
 
@@ -125,24 +136,32 @@ export interface ClientOptions {
   getToken: () => string | null;
   /** Called on any 401 so the app can sign out. */
   onUnauthorized?: () => void;
+  /** Called when a signed-in admin is refused until they turn on two-step login on the website. */
+  onTwoStepSetupRequired?: (message: string) => void;
 }
 
 const q = encodeURIComponent;
 
-export function createClient({ transport, getToken, onUnauthorized }: ClientOptions) {
+export function createClient({ transport, getToken, onUnauthorized, onTwoStepSetupRequired }: ClientOptions) {
   async function request<T>(method: Method, path: string, body?: unknown, auth = true): Promise<T> {
     const res = await transport({ method, path, body, token: auth ? getToken() : null });
     if (res.status >= 200 && res.status < 300) return res.data as T;
     const err = (res.data ?? {}) as { error?: string; problems?: string[] };
     const message = err.error || `Request failed (HTTP ${res.status}).`;
     if (res.status === 401 && auth) onUnauthorized?.();
-    throw new ApiError(res.status, message, Array.isArray(err.problems) ? err.problems : []);
+    const error = new ApiError(res.status, message, Array.isArray(err.problems) ? err.problems : []);
+    if (auth && error.needsTwoStepSetup) onTwoStepSetupRequired?.(message);
+    throw error;
   }
 
   return {
     // Auth and account
+    /** Either a token, or a two-step challenge when the account has two-step login on. */
     login: (email: string, password: string, device: string) =>
-      request<LoginResult>('POST', '/auth/login', { email, password, device }, false),
+      request<LoginResponse>('POST', '/auth/login', { email, password, device }, false),
+    /** The second step: the authenticator code or a recovery code, with the challenge's mfa_token. */
+    loginTwoStep: (mfa_token: string, code: string) =>
+      request<LoginResult>('POST', '/auth/login/two-step', { mfa_token, code: code.trim() }, false),
     logout: () => request<Ok>('POST', '/auth/logout'),
     me: () => request<User>('GET', '/me'),
     updateMe: (changes: { units?: Units; name?: string }) => request<User>('PATCH', '/me', changes),

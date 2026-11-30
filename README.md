@@ -24,9 +24,14 @@ built for both stores in Expo's cloud (EAS), so you never need a Mac or Xcode. T
 | **Club** | Your clubs, announcements, members, and the club leaderboard (total, squat, bench, deadlift by DOTS). |
 | **Lead** (founders, leaders, admins) | A fourth view on the Club tab: verify or reject lifts with the video, approve or deny join requests, post and delete announcements, make and share invite links, promote, demote and remove members. Only actions the server allows are shown. |
 | **Admin** (site and regional admins) | Settings → Open admin: counts, club applications with Approve (optional new web name) and Reject (with a note), lifts waiting across your clubs, and every club you oversee (tap one for its Lead view). |
-| **Settings** (gear) | Units (lb/kg, saved to your account), appearance (parchment, night, automatic), offline saves waiting to sync, your leaderboard submissions, help links, sign out, and **delete account** (Apple requires it). |
+| **Settings** (gear) | **Share my training** (builds a CSV of workouts, maxes, body weight, body fat and leaderboard lifts, plus app version and phone model for the developer, and opens the phone's share sheet; nothing is uploaded), **Security** (two-step login on/off, opens the website's Security page), units (lb/kg, saved to your account), appearance (parchment, night, automatic), offline saves waiting to sync, your leaderboard submissions, help links, sign out, and **delete account** (Apple requires it). |
 
 Sign-up stays on the website (waiver, age check and parental consent for minors); the app opens it in the browser.
+
+**Two-step login.** Accounts with two-step on get a code screen after the password (authenticator code or a
+recovery code; passkeys are website-only for now). Admins without two-step are sent to the website's Security
+page. Demo mode: sign in as `2fa@…` and use code `123456`; `admin-no2fa@…` shows the admin screen; password
+`locked` shows the too-many-attempts message.
 
 **Offline.** The last data you loaded stays on the phone for a week, so the app opens in a garage with no
 signal. A workout saved offline is kept on the phone and sent as soon as there's signal again (on

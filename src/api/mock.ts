@@ -52,6 +52,10 @@ export interface Fixtures {
 }
 
 export const MOCK_TOKEN = 'mock-token';
+export const MOCK_MFA_TICKET = 'mock-two-step-ticket';
+export const MOCK_CODES = ['123456', 'a1b2c-3d4e5'];
+const MOCK_NEEDS_TWO_STEP = 'Admins must turn on two-step login. Sign in on the website and open Security first.';
+const MOCK_LOCKED = 'Too many wrong passwords or codes. This account is locked for 15 minutes.';
 const LIFT_EXERCISE: Record<Lift, string> = { squat: 'Squat', bench: 'Bench Press', deadlift: 'Deadlift' };
 const liftOf = (exercise: string) => (Object.keys(LIFT_EXERCISE) as Lift[]).find((k) => LIFT_EXERCISE[k] === exercise);
 
@@ -73,6 +77,8 @@ export function createMockState(fixtures: Fixtures = fixtureData as unknown as F
   return {
     ...s,
     token: null as string | null,
+    /** Tests: act like the server after an admin's signed-in phone must turn on two-step login. */
+    requireTwoStepSetup: false,
     recordedMaxes: { ...s.enrollment.maxes_kg },
     recordedProgram: s.enrollment.program.slug,
     loggedKeys: new Set(
@@ -619,15 +625,35 @@ export function mockTransport(state: MockState = createMockState(), latencyMs = 
     const [path, qs = ''] = req.path.split('?');
     const query = new URLSearchParams(qs);
     try {
+      // Sign-in, including two-step. In demo mode: an email starting "2fa" asks for a code (123456, or the
+      // recovery code a1b2c-3d4e5); "admin-no2fa" is an admin who hasn't turned two-step on; the password
+      // "locked" is an account locked after too many tries.
       if (req.method === 'POST' && path === '/auth/login') {
         const b = (req.body ?? {}) as { email?: string; password?: string };
-        if (!b.email?.trim() || !b.password) throw new Problem(401, "That email and password don't match.");
+        const email = (b.email ?? '').trim().toLowerCase();
+        if (b.password === 'locked') throw new Problem(429, MOCK_LOCKED);
+        if (!email || !b.password) throw new Problem(401, "That email and password don't match.");
+        if (email.startsWith('admin-no2fa')) throw new Problem(403, MOCK_NEEDS_TWO_STEP);
+        if (email.startsWith('2fa')) {
+          return { status: 200, data: { mfa_required: true, mfa_token: MOCK_MFA_TICKET, methods: ['totp', 'recovery_code'] } };
+        }
         state.token = MOCK_TOKEN;
+        return { status: 200, data: { token: MOCK_TOKEN, user: state.me } };
+      }
+      if (req.method === 'POST' && path === '/auth/login/two-step') {
+        const b = (req.body ?? {}) as { mfa_token?: string; code?: string };
+        if (b.mfa_token !== MOCK_MFA_TICKET) throw new Problem(401, 'Sign in again.');
+        if (!MOCK_CODES.includes((b.code ?? '').trim().toLowerCase())) {
+          throw new Problem(401, "That code didn't work. Use the newest code from your authenticator app, or a recovery code.");
+        }
+        state.token = MOCK_TOKEN;
+        state.me.two_step = true;
         return { status: 200, data: { token: MOCK_TOKEN, user: state.me } };
       }
       if (!req.token || req.token !== MOCK_TOKEN) {
         throw new Problem(401, 'Sign in again.');
       }
+      if (state.requireTwoStepSetup) throw new Problem(403, MOCK_NEEDS_TWO_STEP);
       for (const [method, re, handler] of routeTable) {
         const m = path.match(re);
         if (m && method === req.method) {

@@ -1,3 +1,4 @@
+import type { LoginResult } from '../api/types';
 import { ApiError, createClient, errorMessage, fetchTransport, type Transport, type TransportRequest } from '../api/client';
 import { createMockState, MOCK_TOKEN, mockTransport } from '../api/mock';
 import type { LogBody } from '../api/types';
@@ -102,7 +103,7 @@ describe('mock mode', () => {
     return {
       api,
       signIn: async () => {
-        token = (await api.login('moses@demo.test', 'anything', 'test')).token;
+        token = ((await api.login('moses@demo.test', 'anything', 'test')) as LoginResult).token;
       },
     };
   };
@@ -222,7 +223,7 @@ describe('mock mode', () => {
 
   it('uses the mock token', async () => {
     const { api } = make();
-    const { token } = await api.login('a@b.com', 'pw', 'x');
+    const { token } = (await api.login('a@b.com', 'pw', 'x')) as LoginResult;
     expect(token).toBe(MOCK_TOKEN);
   });
 });

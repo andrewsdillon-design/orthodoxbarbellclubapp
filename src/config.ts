@@ -11,6 +11,7 @@ export const LINKS = {
   site: SITE_URL,
   signup: `${SITE_URL}/account/signup`,
   forgot: `${SITE_URL}/account/forgot`,
+  security: `${SITE_URL}/account/security`,
   privacy: `${SITE_URL}/privacy`,
   support: `${SITE_URL}/support`,
   clubs: `${SITE_URL}/clubs`,

@@ -1,3 +1,4 @@
+import type { LoginResult } from '../api/types';
 import { createClient, type Transport, type TransportRequest } from '../api/client';
 import { createMockState, mockTransport } from '../api/mock';
 import { memberActions } from '../lib/leadership';
@@ -52,7 +53,7 @@ describe('leader and admin mock', () => {
     let token: string | null = null;
     const state = createMockState();
     const api = createClient({ transport: mockTransport(state, 0), getToken: () => token });
-    token = (await api.login('moses@demo.test', 'pw', 'test')).token;
+    token = ((await api.login('moses@demo.test', 'pw', 'test')) as LoginResult).token;
     const slug = (await api.me()).clubs[0].slug;
     return { api, state, slug };
   };
